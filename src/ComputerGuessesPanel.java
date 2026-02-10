@@ -21,9 +21,7 @@ public class ComputerGuessesPanel extends JPanel {
     private int lowerBound; // correct number is >= lowerBound
 
     public ComputerGuessesPanel(JPanel cardsPanel, Consumer<GameResult> gameFinishedCallback){
-        numGuesses = 0;
-        upperBound = 1000;
-        lowerBound = 1;
+        resetGame();
 
         this.setLayout(new BoxLayout(this, BoxLayout.PAGE_AXIS));
 
@@ -40,54 +38,68 @@ public class ComputerGuessesPanel extends JPanel {
         this.add(Box.createRigidArea(new Dimension(0,10)));
 
         JButton lowerBtn = new JButton("Lower");
-        lowerBtn.addActionListener(e -> {
-            upperBound = Math.min(upperBound, lastGuess);
-
-            lastGuess = (lowerBound + upperBound + 1) / 2;
-            numGuesses += 1;
-            guessMessage.setText("I guess " + lastGuess + ".");
-        });
+        lowerBtn.addActionListener(e -> handleLowerResponse(guessMessage));
         this.add(lowerBtn);
         lowerBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
         this.add(Box.createRigidArea(new Dimension(0,10)));
 
         JButton correctBtn = new JButton("Equal");
-        correctBtn.addActionListener(e -> {
-            guessMessage.setText("I guess ___.");
-
-            // Send the result of the finished game to the callback
-            GameResult result = new GameResult(false, lastGuess, numGuesses);
-            gameFinishedCallback.accept(result);
-
-            CardLayout cardLayout = (CardLayout) cardsPanel.getLayout();
-            cardLayout.show(cardsPanel, ScreenID.GAME_OVER.name());
-        });
+        correctBtn.addActionListener(e -> handleCorrectResponse(cardsPanel, guessMessage, gameFinishedCallback));
         this.add(correctBtn);
         correctBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
         this.add(Box.createRigidArea(new Dimension(0,10)));
 
         JButton higherBtn = new JButton("Higher");
-        higherBtn.addActionListener(e -> {
-            lowerBound = Math.max(lowerBound, lastGuess + 1);
-
-            lastGuess = (lowerBound + upperBound + 1) / 2;
-            numGuesses += 1;
-            guessMessage.setText("I guess " + lastGuess + ".");
-        });
+        higherBtn.addActionListener(e -> handleHigherResponse(guessMessage));
         this.add(higherBtn);
         higherBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
 
 
         this.addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentShown(java.awt.event.ComponentEvent e) {
-                numGuesses = 0;
-                upperBound = 1000;
-                lowerBound = 1;
-
-                lastGuess = (lowerBound + upperBound + 1) / 2;
-                guessMessage.setText("I guess " + lastGuess + ".");
+                resetGame();
+                updateGuessDisplay(guessMessage, lastGuess);
             }
         });
+    }
+
+    private void resetGame() {
+        numGuesses = 0;
+        upperBound = 1000;
+        lowerBound = 1;
+        lastGuess = calculateNextGuess();
+    }
+
+    private int calculateNextGuess() {
+        return (lowerBound + upperBound + 1) / 2;
+    }
+
+    private void updateGuessDisplay(JLabel guessMessage, int guess) {
+        guessMessage.setText("I guess " + guess + ".");
+    }
+
+    private void handleLowerResponse(JLabel guessMessage) {
+        upperBound = Math.min(upperBound, lastGuess);
+        lastGuess = calculateNextGuess();
+        numGuesses += 1;
+        updateGuessDisplay(guessMessage, lastGuess);
+    }
+
+    private void handleHigherResponse(JLabel guessMessage) {
+        lowerBound = Math.max(lowerBound, lastGuess + 1);
+        lastGuess = calculateNextGuess();
+        numGuesses += 1;
+        updateGuessDisplay(guessMessage, lastGuess);
+    }
+
+    private void handleCorrectResponse(JPanel cardsPanel, JLabel guessMessage, Consumer<GameResult> gameFinishedCallback) {
+        guessMessage.setText("I guess ___.");
+
+        GameResult result = new GameResult(false, lastGuess, numGuesses);
+        gameFinishedCallback.accept(result);
+
+        CardLayout cardLayout = (CardLayout) cardsPanel.getLayout();
+        cardLayout.show(cardsPanel, ScreenID.GAME_OVER.name());
     }
 
 }
