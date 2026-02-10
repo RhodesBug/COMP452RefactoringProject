@@ -19,82 +19,120 @@ public class ComputerGuessesPanel extends JPanel {
     // They are updated after each guess is made
     private int upperBound; // correct number is <= upperBound
     private int lowerBound; // correct number is >= lowerBound
+    
+    private JLabel guessMessage;
 
     public ComputerGuessesPanel(JPanel cardsPanel, Consumer<GameResult> gameFinishedCallback){
-        resetGame();
-
+        resetGameState();
         this.setLayout(new BoxLayout(this, BoxLayout.PAGE_AXIS));
-
-        JLabel guessMessage = new JLabel("I guess ___.");
+        
+        setupGuessMessageLabel();
+        addSpacing(40);
+        addPromptLabel();
+        addLowerButton();
+        addEqualButton(cardsPanel, gameFinishedCallback);
+        addHigherButton();
+        setupComponentListener();
+    }
+    
+    private void setupGuessMessageLabel() {
+        guessMessage = new JLabel("I guess ___.");
         guessMessage.setAlignmentX(Component.LEFT_ALIGNMENT);
         this.add(guessMessage);
         guessMessage.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-        this.add(Box.createRigidArea(new Dimension(0, 40)));
-
+    }
+    
+    private void addPromptLabel() {
         JLabel prompt = new JLabel("Your number is...");
-        this.add(prompt);
-        prompt.setAlignmentX(Component.CENTER_ALIGNMENT);
-        this.add(Box.createRigidArea(new Dimension(0,10)));
-
+        addCenteredComponent(prompt);
+        addSpacing(10);
+    }
+    
+    private void addLowerButton() {
         JButton lowerBtn = new JButton("Lower");
-        lowerBtn.addActionListener(e -> handleLowerResponse(guessMessage));
-        this.add(lowerBtn);
-        lowerBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-        this.add(Box.createRigidArea(new Dimension(0,10)));
-
+        lowerBtn.addActionListener(e -> {
+            updateBoundsForLower();
+            int guess = makeGuess();
+            updateGuessMessage(guess);
+        });
+        addCenteredComponent(lowerBtn);
+        addSpacing(10);
+    }
+    
+    private void addEqualButton(JPanel cardsPanel, Consumer<GameResult> gameFinishedCallback) {
         JButton correctBtn = new JButton("Equal");
-        correctBtn.addActionListener(e -> handleCorrectResponse(cardsPanel, guessMessage, gameFinishedCallback));
-        this.add(correctBtn);
-        correctBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-        this.add(Box.createRigidArea(new Dimension(0,10)));
-
+        correctBtn.addActionListener(e -> {
+            handleCorrectGuess(cardsPanel, gameFinishedCallback);
+        });
+        addCenteredComponent(correctBtn);
+        addSpacing(10);
+    }
+    
+    private void addHigherButton() {
         JButton higherBtn = new JButton("Higher");
-        higherBtn.addActionListener(e -> handleHigherResponse(guessMessage));
-        this.add(higherBtn);
-        higherBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
-
-
+        higherBtn.addActionListener(e -> {
+            updateBoundsForHigher();
+            int guess = makeGuess();
+            updateGuessMessage(guess);
+        });
+        addCenteredComponent(higherBtn);
+    }
+    
+    private void setupComponentListener() {
         this.addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentShown(java.awt.event.ComponentEvent e) {
-                resetGame();
-                updateGuessDisplay(guessMessage, lastGuess);
+                resetGameState();
+                int guess = makeGuess();
+                updateGuessMessage(guess);
             }
         });
     }
-
-    private void resetGame() {
-        numGuesses = 0;
-        upperBound = 1000;
-        lowerBound = 1;
-        lastGuess = calculateNextGuess();
+    
+    private void addCenteredComponent(JComponent component) {
+        this.add(component);
+        component.setAlignmentX(Component.CENTER_ALIGNMENT);
     }
-
+    
+    private void addSpacing(int height) {
+        this.add(Box.createRigidArea(new Dimension(0, height)));
+    }
+    
     private int calculateNextGuess() {
         return (lowerBound + upperBound + 1) / 2;
     }
-
-    private void updateGuessDisplay(JLabel guessMessage, int guess) {
+    
+    private int makeGuess() {
+        lastGuess = calculateNextGuess();
+        numGuesses += 1;
+        return lastGuess;
+    }
+    
+    private void updateBoundsForLower() {
+        upperBound = Math.min(upperBound, lastGuess);
+    }
+    
+    private void updateBoundsForHigher() {
+        lowerBound = Math.max(lowerBound, lastGuess + 1);
+    }
+    
+    private void resetGameState() {
+        numGuesses = 0;
+        upperBound = 1000;
+        lowerBound = 1;
+    }
+    
+    private void updateGuessMessage(int guess) {
         guessMessage.setText("I guess " + guess + ".");
     }
-
-    private void handleLowerResponse(JLabel guessMessage) {
-        upperBound = Math.min(upperBound, lastGuess);
-        lastGuess = calculateNextGuess();
-        numGuesses += 1;
-        updateGuessDisplay(guessMessage, lastGuess);
-    }
-
-    private void handleHigherResponse(JLabel guessMessage) {
-        lowerBound = Math.max(lowerBound, lastGuess + 1);
-        lastGuess = calculateNextGuess();
-        numGuesses += 1;
-        updateGuessDisplay(guessMessage, lastGuess);
-    }
-
-    private void handleCorrectResponse(JPanel cardsPanel, JLabel guessMessage, Consumer<GameResult> gameFinishedCallback) {
+    
+    private void resetGuessMessage() {
         guessMessage.setText("I guess ___.");
+    }
+    
+    private void handleCorrectGuess(JPanel cardsPanel, Consumer<GameResult> gameFinishedCallback) {
+        resetGuessMessage();
 
+        // Send the result of the finished game to the callback
         GameResult result = new GameResult(false, lastGuess, numGuesses);
         gameFinishedCallback.accept(result);
 
